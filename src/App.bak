@@ -1,0 +1,94 @@
+import { FaMicrophone } from "react-icons/fa";
+import { useState, useRef, useEffect } from "react";
+
+function App() {
+  const [isListening, setIsListening] = useState(false);
+  const [text, setText] = useState("");
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const micRef = useRef(null);
+
+  useEffect(() => {
+    if (SpeechRecognition) {
+      micRef.current = new SpeechRecognition();
+      micRef.current.continuous = true;
+      micRef.current.interimResults = true;
+      micRef.current.lang = "en-US";
+    }
+  }, [SpeechRecognition]);
+
+  useEffect(() => {
+    if (!micRef.current) return;
+
+    if (isListening) {
+      micRef.current.start();
+      micRef.current.onend = () => {
+        console.log("continue...");
+        micRef.current.start();
+      };
+    } else {
+      micRef.current.stop();
+      micRef.current.onend = () => {
+        console.log("Mic stopped");
+        
+      };
+    }
+
+    micRef.current.onstart = () => {
+      console.log("Mic is on");
+    };
+
+    micRef.current.onresult = (event) => {
+      let transcript = "";
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      console.log("TRANSCRIPT",transcript)
+      setText(transcript);
+    };
+
+    micRef.current.onerror = (event) => {
+      console.log("Mic error:", event.error);
+    };
+  }, [isListening]);
+
+  return (
+    <div className="flex min-h-screen justify-center items-center bg-gradient-to-br from-amber-50 to-orange-100">
+      <div className="w-80 bg-white shadow-lg rounded-2xl p-6 flex flex-col gap-6 justify-center items-center">
+        <h1 className="text-center font-bold text-2xl text-amber-600">
+          Speech to Text
+        </h1>
+
+        <div className="relative">
+          <div
+            onClick={() => setIsListening(true)}
+            className="rounded-full w-20 h-20 bg-gradient-to-br from-red-400 to-red-600 flex justify-center items-center shadow-lg cursor-pointer"
+          >
+            <FaMicrophone className="text-white text-3xl" />
+          </div>
+          {isListening && (
+            <span className="absolute inset-0 rounded-full animate-ping bg-red-400 opacity-30"></span>
+          )}
+        </div>
+
+        {isListening ? (
+          <p className="text-gray-600 text-sm text-center">Listening...</p>
+        ) : text.length !== 0 ? (
+          <p className="text-gray-700 text-sm text-center">{text}</p>
+        ) : (
+          <p className="text-gray-600 text-sm text-center">
+            Tap the microphone to start speaking
+          </p>
+        )}
+        {isListening && <button  
+        onClick={()=>setIsListening(false)}
+        className=" cursor-pointer underline"> Cancel</button>}
+      </div>
+    </div>
+  );
+}
+
+export default App;
